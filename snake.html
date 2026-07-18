@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇小游戏</title>
+    <style>
+        \*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui}
+        body{background:#1a1a1a;display:flex;flex-direction:column;align-items:center;padding:20px;color:#fff}
+        #gameBox{border:3px solid #4cd964;background:#000}
+        .info{margin-bottom:10px;font-size:22px}
+        .btn-group{margin-top:12px;display:flex;gap:12px}
+        button{padding:10px 22px;border:none;border-radius:8px;background:#4cd964;color:#000;font-weight:bold;font-size:16px;cursor:pointer}
+        button:active{opacity:0.7;transform:scale(0.97)}
+        .mobile-ctrl{margin-top:20px;display:none;grid-template-columns:70px 70px 70px;gap:8px}
+        .mobile-ctrl button{width:70px;height:70px;font-size:26px}
+        @media(max-width:600px){.mobile-ctrl{display:grid}}
+    </style>
+</head>
+<body>
+    <div class="info">得分：<span id="score">0</span></div>
+    <canvas id="gameBox" width="400" height="400"></canvas>
+    <div class="btn-group">
+        <button id="startBtn">开始/重启</button>
+        <button id="pauseBtn">暂停</button>
+    </div>
+    <div class="mobile-ctrl">
+        <div></div>
+        <button data-key="ArrowUp">↑</button>
+        <div></div>
+        <button data-key="ArrowLeft">←</button>
+        <button data-key="ArrowDown">↓</button>
+        <button data-key="ArrowRight">→</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameBox');
+        const ctx = canvas.getContext('2d');
+        const scoreText = document.getElementById('score');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const mobileBtns = document.querySelectorAll('.mobile-ctrl button');
+
+        const size = 20;
+        const count = canvas.width / size;
+        let snake = \[\];
+        let food = {};
+        let dir = 'right';
+        let nextDir = 'right';
+        let score = 0;
+        let timer = null;
+        let isPause = true;
+
+        function initSnake(){
+            snake = \[{x:5, y:5},{x:4, y:5},{x:3, y:5}\];
+            dir = nextDir = 'right';
+            score = 0;
+            scoreText.textContent = score;
+            createFood();
+            render();
+        }
+
+        function createFood(){
+            let newFood;
+            while(!newFood || snake.some(item=>item.x===newFood.x && item.y===newFood.y)){
+                newFood = {
+                    x:Math.floor(Math.random()\*count),
+                    y:Math.floor(Math.random()\*count)
+                }
+            }
+            food = newFood;
+        }
+
+        function render(){
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = '#ff3b30';
+            ctx.fillRect(food.x\*size, food.y\*size, size-1, size-1);
+            snake.forEach((item,idx)=>{
+                ctx.fillStyle = idx===0 ? '#4cd964' : '#34c759';
+                ctx.fillRect(item.x\*size, item.y\*size, size-1, size-1);
+            })
+        }
+
+        function update(){
+            if(isPause) return;
+            dir = nextDir;
+            const head = {...snake\[0\]};
+            switch(dir){
+                case 'right': head.x++; break;
+                case 'left': head.x--; break;
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+            }
+            if(head.x<0||head.y<0||head.x>=count||head.y>=count){
+                gameOver();
+                return;
+            }
+            if(snake.some(item=>item.x===head.x && item.y===head.y)){
+                gameOver();
+                return;
+            }
+            snake.unshift(head);
+            if(head.x === food.x && head.y === food.y){
+                score += 10;
+                scoreText.textContent = score;
+                createFood();
+            }else{
+                snake.pop();
+            }
+            render();
+        }
+
+        function gameOver(){
+            clearInterval(timer);
+            isPause = true;
+            alert(\`游戏结束！本次得分：${score}\\n点击【开始/重启】重新游玩\`);
+        }
+
+        function startGame(){
+            clearInterval(timer);
+            initSnake();
+            isPause = false;
+            timer = setInterval(update, 120);
+        }
+
+        document.addEventListener('keydown',e=>{
+            const key = e.key;
+            if(key === 'ArrowUp' && dir !== 'down') nextDir = 'up';
+            if(key === 'ArrowDown' && dir !== 'up') nextDir = 'down';
+            if(key === 'ArrowLeft' && dir !== 'right') nextDir = 'left';
+            if(key === 'ArrowRight' && dir !== 'left') nextDir = 'right';
+        })
+
+        mobileBtns.forEach(btn=>{
+            btn.onclick = ()=>{
+                const key = btn.dataset.key;
+                if(key === 'ArrowUp' && dir !== 'down') nextDir = 'up';
+                if(key === 'ArrowDown' && dir !== 'up') nextDir = 'down';
+                if(key === 'ArrowLeft' && dir !== 'right') nextDir = 'left';
+                if(key === 'ArrowRight' && dir !== 'right') nextDir = 'right';
+            }
+        })
+
+        startBtn.onclick = startGame;
+        pauseBtn.onclick = ()=>{
+            if(timer) isPause = !isPause;
+        };
+
+        window.onload = initSnake;
+    </script>
+</body>
+</html>
